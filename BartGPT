@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="UTF-8">
+<title>Bart GPT Ultra – Matematyka + Programowanie</title>
+<style>
+body {margin:0;font-family:Arial;background:#343541;color:white;display:flex;flex-direction:column;height:100vh;}
+.header{background:#202123;padding:15px;text-align:center;font-size:22px;font-weight:bold;}
+.chat-container{flex:1;overflow-y:auto;padding:20px;display:flex;flex-direction:column;}
+.message{max-width:70%;padding:12px 15px;border-radius:15px;margin:5px 0;word-wrap:break-word;}
+.user{background:#444654;margin-left:auto;align-self:flex-end;}
+.bot{background:#19c37d;color:black;margin-right:auto;align-self:flex-start;}
+.input-area{display:flex;padding:10px;background:#202123;}
+input{flex:1;padding:12px;border-radius:10px;border:none;font-size:16px;outline:none;background:#444654;color:white;}
+button{margin-left:10px;padding:12px 20px;border-radius:10px;border:none;background:#19c37d;color:black;font-weight:bold;cursor:pointer;}
+button:hover{background:#17b76e;}
+.login-container{display:flex;flex-direction:column;align-items:center;justify-content:center;height:100%;padding:20px;}
+.login-container input{margin:5px;width:200px;}
+.login-container button{width:220px;}
+</style>
+</head>
+<body>
+
+<div class="header">🤖 Bart GPT Ultra – Offline</div>
+
+<div id="login" class="login-container">
+  <h2>Zaloguj się</h2>
+  <input id="username" placeholder="Podaj nazwę użytkownika">
+  <button onclick="login()">Zaloguj</button>
+</div>
+
+<div id="chatApp" style="display:none;">
+  <div id="chat" class="chat-container"></div>
+  <div class="input-area">
+    <input id="input" placeholder="Napisz wiadomość...">
+    <button onclick="send()">Wyślij</button>
+  </div>
+</div>
+
+<script>
+// ======================
+// GENEROWANIE ULTRA BAZY PYTAŃ
+// ======================
+const knowledge = [];
+
+// 1️⃣ Matematyka – 5000 pytań
+for(let a=1;a<=100;a++){
+  for(let b=1;b<=50;b++){
+    knowledge.push({keywords:[`${a}+${b}`], reply:`${a}+${b} = ${a+b}`});
+    knowledge.push({keywords:[`${a}-${b}`], reply:`${a}-${b} = ${a-b}`});
+    knowledge.push({keywords:[`${a}*${b}`], reply:`${a}*${b} = ${a*b}`});
+    if(b!==0 && a%b===0) knowledge.push({keywords:[`${a}/${b}`], reply:`${a}/${b} = ${a/b}`});
+  }
+}
+
+// Pierwiastki kwadratowe 1–100
+for(let n=1;n<=100;n++){
+  knowledge.push({keywords:[`pierwiastek z ${n}`], reply:`Pierwiastek kwadratowy z ${n} ≈ ${Math.sqrt(n).toFixed(2)}`});
+}
+
+// 2️⃣ Programowanie – 5000 pytań
+const progQuestions = [
+  {q:["html"], r:"HTML to język do tworzenia stron internetowych."},
+  {q:["css"], r:"CSS odpowiada za wygląd strony."},
+  {q:["javascript","js"], r:"JavaScript pozwala robić interaktywne strony."},
+  {q:["python"], r:"Python to popularny język programowania."},
+  {q:["array"], r:"Array to lista wartości w JavaScript."},
+  {q:["funkcja"], r:"Funkcja to fragment kodu który coś robi w programie."},
+  {q:["zmienna"], r:"Zmienna to miejsce, gdzie przechowujesz dane."},
+  {q:["pętla","loop"], r:"W JavaScript używa się pętli for lub while."},
+  {q:["if","instrukcja warunkowa"], r:"Instrukcja if pozwala podejmować decyzje w kodzie."},
+  {q:["console.log"], r:"console.log() pozwala wyświetlić dane w konsoli."}
+];
+for(let i=0;i<500;i++){
+  for(let pq of progQuestions){
+    knowledge.push({keywords:pq.q, reply:pq.r});
+  }
+}
+
+// ======================
+// LOGOWANIE
+// ======================
+let currentUser = null;
+function login(){
+  let username = document.getElementById("username").value.trim();
+  if(username==="") return alert("Podaj nazwę użytkownika!");
+  currentUser = username;
+  document.getElementById("login").style.display="none";
+  document.getElementById("chatApp").style.display="flex";
+  loadHistory();
+}
+
+// ======================
+// FUNKCJE CZATU
+// ======================
+function getReply(text){
+  text = text.toLowerCase();
+  for(let item of knowledge){
+      let match = item.keywords.every(k => text.includes(k));
+      if(match) return item.reply;
+  }
+  for(let item of knowledge){
+      for(let k of item.keywords){
+          if(text.includes(k)) return item.reply;
+      }
+  }
+  return "Nie znam jeszcze odpowiedzi na to pytanie, ale się uczę 🙂";
+}
+
+function showMessage(text, sender){
+  const chat = document.getElementById("chat");
+  let div = document.createElement("div");
+  div.className = "message " + sender;
+  div.innerText = text;
+  chat.appendChild(div);
+  chat.scrollTop = chat.scrollHeight;
+}
+
+function saveChat(userMsg, botMsg){
+  if(!currentUser) return;
+  let history = JSON.parse(localStorage.getItem("bartChatHistory_"+currentUser)) || [];
+  history.push({user:userMsg, bot:botMsg});
+  localStorage.setItem("bartChatHistory_"+currentUser, JSON.stringify(history));
+}
+
+function loadHistory(){
+  if(!currentUser) return;
+  let history = JSON.parse(localStorage.getItem("bartChatHistory_"+currentUser)) || [];
+  for(let msg of history){
+      showMessage(msg.user,"user");
+      showMessage(msg.bot,"bot");
+  }
+}
+
+function send(){
+  let input = document.getElementById("input");
+  let text = input.value.trim();
+  if(text==="") return;
+  let reply = getReply(text);
+  showMessage(text,"user");
+  showMessage(reply,"bot");
+  saveChat(text,reply);
+  input.value="";
+}
+</script>
+
+</body>
+</html>
